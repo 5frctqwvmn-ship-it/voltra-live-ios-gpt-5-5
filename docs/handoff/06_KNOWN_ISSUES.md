@@ -118,6 +118,40 @@ a debug-only follow-up build.
 
 ## Recently fixed (move to WORK_LOG before deleting)
 
+### KI-F12 (V4.2 narrow pass, landed) — ASSIGN TO VOLTRA panel reskin
+
+**Was.** The b48 / b53 inline `supersetSlotPicker` in
+`ExerciseStartView` used SF-Symbol glyphs for the L / R / BOTH
+choice and lacked the V4.2 framing (header row, `#N IN CHAIN`
+badge, SUPERSET TAG colocation, hairline mint outline).
+
+**Now.** `AssignToVoltraPanel` (new component) renders the
+V4.2 layout with three equal pills, glyph-above-label stack,
+mint active fill with inverted glyph treatment, and a header
+row carrying the `ASSIGN TO VOLTRA` label, optional
+`#N IN CHAIN` badge, and `SUPERSET TAG` capsule toggle.
+Underlying state (chain, pairing, Twin Mode) is unchanged —
+this is a reskin per
+[D5](04_DECISIONS_AND_CONSTRAINTS.md#d5-v42-narrow-pass-2026-04-29--assign-to-voltra-panel-as-the-single-visible-assignment-surface).
+
+**See:** [`entities/voltra_assignment_panel.md`](entities/voltra_assignment_panel.md).
+Visual references committed at
+[`screenshots/assign-panel-left-active.jpeg`](screenshots/assign-panel-left-active.jpeg)
+and
+[`screenshots/assign-panel-right-chain2-superset.jpeg`](screenshots/assign-panel-right-chain2-superset.jpeg).
+
+### KI-6 (b58, partially closed by V4.2 panel pass) — screenshots/ now seeded
+
+**Status update.** `docs/handoff/screenshots/` now exists and
+holds the three V4.2 reference images
+(`assign-panel-left-active.jpeg`,
+`assign-panel-right-chain2-superset.jpeg`,
+`superset-top-strip-reference.jpeg`). The original
+`weight-overlap-v3.jpeg` referenced in the b58 entry is still
+not seeded — that one is unrelated to V4.2 and remains open
+under the original KI-6 entry above until the user supplies
+the file.
+
 ### KI-F11 (b60-prep, fixed) — Force-curve full spec now matches force_curve.md
 
 **Was.** b58 ForceChartV2 only landed §3b dual-band fill + §3c

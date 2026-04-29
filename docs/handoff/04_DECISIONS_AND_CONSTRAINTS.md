@@ -316,3 +316,45 @@ ever rev'd.
 - Shipping §3b as a custom `BlendMode` overlay. Adds two
   z-layers per rep × per phase boundary; the savings on visual
   smoothness don't pay for the per-frame cost on long sets.
+
+## D5 (V4.2 narrow pass, 2026-04-29) — ASSIGN TO VOLTRA panel as the single visible assignment surface
+
+**Q.** Where and how should per-exercise Voltra assignment +
+SUPERSET TAG live on the workout-selection screen for V4.2?
+
+**Decision.** Mount a dedicated `AssignToVoltraPanel` SwiftUI
+component at the top of `ExerciseStartView`'s scroll content
+(above the SET header) whenever both Voltras are paired. The
+panel renders three equal pills (LEFT / RIGHT / MERGE) with a
+glyph-above-label stack, mint active fill with inverted glyph
+treatment, and a hairline mint outline on the outer card. A
+header row carries `ASSIGN TO VOLTRA`, an optional
+`#N IN CHAIN` badge, and the `SUPERSET TAG` capsule toggle.
+
+The panel is a reskin: it binds to existing state
+(`supersetSlot`, `mdm.supersetTag`, `mdm.supersetTagLocked`,
+`mdm.supersetChain.count`) and does not touch the underlying
+chain / pairing / Twin Mode state machines.
+
+See [entities/voltra_assignment_panel.md](entities/voltra_assignment_panel.md).
+
+**Why.** User locked the visual treatment and the
+single-entry-point model in IMG_2406 / IMG_2408 (committed as
+`docs/handoff/screenshots/assign-panel-*.jpeg`). Q1–Q3 of the
+[V4.2 Clarifications](09_NEXT_AGENT_PROMPT.md) pre-resolved the
+token source (`VoltraTheme.swift`), the entity-doc location
+(`docs/handoff/entities/voltra_assignment_panel.md`), and the
+screenshot naming/location (`docs/handoff/screenshots/`).
+
+**Rejected.**
+- Inline picker (the b48 / b53 layout that lived inside
+  `ExerciseStartView` as `supersetSlotPicker`). Lost the V4.2
+  framing — no header row, no SUPERSET TAG colocation, no
+  inverted-glyph treatment, no hairline mint outline.
+- Building a new state container or routing path. The user
+  was explicit: reskin the panel, do not rebuild the state
+  machine. `WriterRouter` and `MultiDeviceManager` are
+  unchanged.
+- Mounting the panel on `LiveCaptureViewV2` (live screen) for
+  this pass. The live superset top strip (IMG_2409) is a
+  separate concern and is deferred.

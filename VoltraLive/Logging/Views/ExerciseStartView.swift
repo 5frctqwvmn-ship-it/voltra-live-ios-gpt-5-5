@@ -52,10 +52,14 @@ struct ExerciseStartView: View {
             VoltraColor.bg.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    setHeader
+                    // V4.2: ASSIGN TO VOLTRA panel is the FIRST element of
+                    // the workout-selection screen when both Voltras are
+                    // paired — single visible entry point for assignment,
+                    // merge, and superset config. See entity doc.
                     if inSupersetMode {
                         supersetSlotPicker
                     }
+                    setHeader
                     lastSessionCard
                     suggestionSection
                     startButton
@@ -267,54 +271,33 @@ struct ExerciseStartView: View {
 
     // MARK: - b48 Superset chain UI
 
-    /// b48: Voltra picker shown right under the set header in Superset
-    /// mode. The user picks LEFT or RIGHT to bind THIS exercise to a
-    /// specific Voltra. This is the assignment that shows up on the
-    /// live banner during the actual set, and that LOAD/UNLOAD targets.
+    /// V4.2 (b60-prep): single visible entry point for per-exercise
+    /// Voltra assignment + SUPERSET TAG toggle. Replaces the earlier
+    /// b48/b53 inline picker. Underlying state machines (chain build,
+    /// pairing, Twin Mode mechanics) are unchanged — this view binds
+    /// directly to `supersetSlot` and `mdm.supersetTag`.
+    ///
+    /// Visual reference:
+    /// - docs/handoff/screenshots/assign-panel-left-active.png
+    /// - docs/handoff/screenshots/assign-panel-right-chain2-superset.png
+    /// Atomic doc: docs/handoff/entities/voltra_assignment_panel.md
     private var supersetSlotPicker: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("ASSIGN TO VOLTRA")
-                .font(.system(size: 11, weight: .bold))
-                .kerning(1.4)
-                .foregroundColor(VoltraColor.textDim)
-            HStack(spacing: 10) {
-                // b53: three-way picker. BOTH means this single exercise
-                // drives both Voltras (e.g. a bilateral movement where
-                // the user wants identical targets on each side).
-                ForEach(DeviceSlotAssignment.allCases) { assignment in
-                    let selected = (assignment == supersetSlot)
-                    Button {
-                        supersetSlot = assignment
-                    } label: {
-                        VStack(spacing: 2) {
-                            Image(systemName: iconName(for: assignment))
-                                .font(.system(size: 18, weight: .bold))
-                                .foregroundColor(selected ? VoltraColor.bg : VoltraColor.accent)
-                            Text(assignment.label.uppercased())
-                                .font(.system(size: 12, weight: .bold))
-                                .kerning(1.0)
-                                .foregroundColor(selected ? VoltraColor.bg : VoltraColor.text)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(selected ? VoltraColor.accent : VoltraColor.bgElev2)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(selected ? VoltraColor.accent : VoltraColor.border, lineWidth: 1)
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-        .padding(14)
-        .background(VoltraColor.bgElev)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(VoltraColor.accent.opacity(0.4), lineWidth: 1)
+        AssignToVoltraPanel(
+            assignment: $supersetSlot,
+            supersetTag: $mdm.supersetTag,
+            supersetTagLocked: mdm.supersetTagLocked,
+            chainPosition: chainPositionForBadge
         )
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// 1-based chain position to surface as `#N IN CHAIN` in the panel
+    /// header. Hidden (nil) when this is the first exercise of the
+    /// chain or when not in superset context — the badge only adds
+    /// information once the user has at least one prior entry.
+    private var chainPositionForBadge: Int? {
+        let priorCount = mdm.supersetChain.count
+        guard priorCount >= 1 else { return nil }
+        return priorCount + 1
     }
 
     /// b48: "Add Another Superset" CTA. Appends THIS exercise to the
@@ -366,15 +349,6 @@ struct ExerciseStartView: View {
             slot: supersetSlot.projectedSlot,
             weightLb: weight
         )
-    }
-
-    /// b53: SF Symbol for each assignment option.
-    private func iconName(for assignment: DeviceSlotAssignment) -> String {
-        switch assignment {
-        case .left:  return "l.circle.fill"
-        case .right: return "r.circle.fill"
-        case .both:  return "square.split.2x1.fill"
-        }
     }
 
     private var startButton: some View {

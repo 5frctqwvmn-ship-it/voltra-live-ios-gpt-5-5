@@ -3437,3 +3437,24 @@ not new engineering work.
 **Next step:** Commit + push to release/v0.4.38-build60. User will
 point GPT-5.5 at the updated 09_NEXT_AGENT_PROMPT.md to start the V4.2
 implementation pass.
+
+---
+
+## 2026-04-29 — V4.2 narrow pass: ASSIGN TO VOLTRA panel reskin
+
+- **Files changed:**
+  - `VoltraLive/Logging/Views/AssignToVoltraPanel.swift` (new)
+  - `VoltraLive/Logging/Views/ExerciseStartView.swift` (replaces inline `supersetSlotPicker` body with the new component; reorders panel above SET header; drops now-unused `iconName(for:)` helper)
+  - `VoltraLive/Logging/Views/ExerciseDetailView.swift` (replaces `dualVoltraTopPanel` body with the new component via an `assignmentBinding` adapter that maps the 3-way pill onto existing `supersetSlot` + `mdm.workoutMode`; drops now-unused `mergeButton` and `supersetTagDot` helpers; preserves b51 even-snap inside the binding setter)
+  - `docs/handoff/screenshots/assign-panel-left-active.jpeg` (new)
+  - `docs/handoff/screenshots/assign-panel-right-chain2-superset.jpeg` (new)
+  - `docs/handoff/screenshots/superset-top-strip-reference.jpeg` (new — contextual reference only)
+  - `docs/handoff/entities/voltra_assignment_panel.md` (new entity doc)
+  - `docs/handoff/04_DECISIONS_AND_CONSTRAINTS.md` (D5 entry)
+  - `docs/handoff/06_KNOWN_ISSUES.md` (KI-F12 added; KI-6 partially closed for V4.2 screenshot seed)
+  - `docs/WORK_LOG.md` (this entry)
+- **What changed:** Locked-in V4.2 visual treatment for the per-exercise Voltra picker. Three equal pills (LEFT / RIGHT / MERGE) with glyph-above-label stack, mint active fill + inverted glyph treatment, dark inactive surface with hairline mint outline, header row carrying `ASSIGN TO VOLTRA` + optional `#N IN CHAIN` badge + `SUPERSET TAG` capsule toggle. Mounted at the top of `ExerciseStartView`'s scroll content. Reskin only — `MultiDeviceManager`, `WriterRouter`, `LoggingStore`, and the chain/Twin Mode state machines are untouched.
+- **Verification:** No Xcode toolchain available in this sandbox, so verification is static-review only — `grep` confirmed no remaining call sites reference the deleted `iconName(for:)` helper, and the new component is self-contained (no new dependencies, all tokens drawn from `VoltraTheme.swift` per V4.2 Q1). Screenshots committed match the user-supplied IMG_2406 / IMG_2408 / IMG_2409.
+- **Risks:** Could not run `xcodebuild` / `swift build` / SwiftUI previews in this environment. The `MergeArrowShape` is a new private `Shape` type — visual tuning may be needed on hardware. The `chainPositionForBadge` helper computes `prior + 1` from `mdm.supersetChain.count` — confirm against device behavior that this matches the running chain index the user expects to see in the badge (IMG_2408 shows `#2 IN CHAIN` while one prior entry exists).
+- **Out of scope (deliberate):** Live superset top strip (IMG_2409 reference only), full superset setup flow, dropset bug sweep / Q4 weight-button override, force-curve sine restoration, weight overlap fix, rest-timer first-engage fix, Q5 V1-style top switcher, TestFlight release. All deferred to subsequent V4.2 passes.
+- **Next step:** Run on hardware. If MERGE glyph or pill spacing needs tuning, iterate inside `AssignToVoltraPanel.swift` only — the call site in `ExerciseStartView` is stable. Then move on to the live superset top strip (Q5).

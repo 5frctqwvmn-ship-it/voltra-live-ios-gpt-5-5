@@ -424,154 +424,71 @@ struct ExerciseDetailView: View {
     /// Superset pair on Seated Row + Belt Squat \u2014 mode is exercise-
     /// scoped, not session-scoped.
     private var dualVoltraTopPanel: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // Top label row: counter + superset tag dot on the right.
-            HStack {
-                Text("ASSIGN TO VOLTRA")
-                    .font(.system(size: 11, weight: .bold))
-                    .kerning(1.4)
-                    .foregroundColor(VoltraColor.textDim)
-                Spacer()
-                if !mdm.supersetChain.isEmpty {
-                    Text("#\(mdm.supersetChain.count + 1) IN CHAIN")
-                        .font(.system(size: 10, weight: .bold))
-                        .kerning(1.0)
-                        .foregroundColor(VoltraColor.accent)
-                }
-                supersetTagDot
-            }
-            // Slot picker + Merge button row.
-            HStack(spacing: 8) {
-                ForEach(DeviceSlot.allCases) { slot in
-                    let selected = (slot == supersetSlot) && mdm.workoutMode != .combined
-                    Button {
-                        // Picking a slot exits Combined back to Independent
-                        // so the assignment has meaning again.
-                        if mdm.workoutMode == .combined {
-                            mdm.workoutMode = .independent
-                        }
-                        supersetSlot = slot
-                    } label: {
-                        VStack(spacing: 2) {
-                            Image(systemName: slot == .left ? "l.circle.fill" : "r.circle.fill")
-                                .font(.system(size: 18, weight: .bold))
-                                .foregroundColor(selected ? VoltraColor.bg : VoltraColor.accent)
-                            Text(slot.label.uppercased())
-                                .font(.system(size: 11, weight: .bold))
-                                .kerning(1.0)
-                                .foregroundColor(selected ? VoltraColor.bg : VoltraColor.text)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(selected ? VoltraColor.accent : VoltraColor.bgElev2)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(selected ? VoltraColor.accent : VoltraColor.border, lineWidth: 1)
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                    }
-                    .buttonStyle(.plain)
-                }
-                mergeButton
-            }
-        }
-        .padding(14)
-        .background(VoltraColor.bgElev)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(VoltraColor.accent.opacity(0.4), lineWidth: 1)
+        // V4.2: replaces the b48/b49 split layout (L/R pills + separate
+        // Merge button + standalone superset-tag dot) with the unified
+        // AssignToVoltraPanel. The 3-way pill maps onto the existing
+        // dual-state: LEFT/RIGHT update `supersetSlot` and force
+        // `workoutMode = .independent`; MERGE flips `workoutMode = .combined`
+        // (with the b51 even-snap preserved). Underlying state machines
+        // unchanged. See entities/voltra_assignment_panel.md.
+        AssignToVoltraPanel(
+            assignment: assignmentBinding,
+            supersetTag: $mdm.supersetTag,
+            supersetTagLocked: mdm.supersetTagLocked,
+            chainPosition: mdm.supersetChain.isEmpty ? nil : (mdm.supersetChain.count + 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
-    /// b49: Merge button. Switches workoutMode to .combined so b47's
-    /// virtual-twin math kicks in (weights split, telemetry summed).
-    /// Tapping again flips back to .independent. Disabled once a chain
-    /// has 2+ entries since Merge math doesn't compose with a chain.
-    private var mergeButton: some View {
-        let active = mdm.workoutMode == .combined
-        let disabled = mdm.supersetChain.count >= 2
-        return Button {
-            if active {
-                mdm.workoutMode = .independent
-            } else {
-                // b51: snap base + ecc + chains to even pounds the moment
-                // Merge engages, so the per-side split (CombinedMath) is
-                // exactly equal and the user can't accidentally enter
-                // Combined with an odd total (e.g. 65 = 32.5 / 32.5).
-                // Going forward, \u00b1 stepper enforces even via
-                // CombinedParity.enforce(); this just fixes the entry
-                // value.
-                let snap: (Double) -> Double = { v in
-                    let n = Int(v.rounded())
-                    return Double(n.isMultiple(of: 2) ? n : (n + 1))
+    /// V4.2 adapter: derive the 3-way pill state from the existing
+    /// `supersetSlot` (DeviceSlot) + `mdm.workoutMode` pair, and on
+    /// write fan out to both. MERGE corresponds to `workoutMode == .combined`.
+    private var assignmentBinding: Binding<DeviceSlotAssignment> {
+        Binding(
+            get: {
+                if mdm.workoutMode == .combined { return .both }
+                return supersetSlot == .left ? .left : .right
+            },
+            set: { newValue in
+                switch newValue {
+                case .left:
+                    if mdm.workoutMode == .combined { mdm.workoutMode = .independent }
+                    supersetSlot = .left
+                case .right:
+                    if mdm.workoutMode == .combined { mdm.workoutMode = .independent }
+                    supersetSlot = .right
+                case .both:
+                    // Honor the b56 disable rule: don't engage MERGE if
+                    // a chain is already 2+ entries deep (Merge math
+                    // doesn't compose with a chain).
+                    guard !mergeDisabled else { return }
+                    // b51 even-snap preserved verbatim.
+                    let snap: (Double) -> Double = { v in
+                        let n = Int(v.rounded())
+                        return Double(n.isMultiple(of: 2) ? n : (n + 1))
+                    }
+                    if let cur = logging.pendingPlannedWeightLb {
+                        logging.pendingPlannedWeightLb = snap(cur)
+                    }
+                    if logging.upcomingEccLb > 0 {
+                        logging.upcomingEccLb = snap(logging.upcomingEccLb)
+                    }
+                    if logging.upcomingChainsLb > 0 {
+                        logging.upcomingChainsLb = snap(logging.upcomingChainsLb)
+                    }
+                    mdm.workoutMode = .combined
                 }
-                if let cur = logging.pendingPlannedWeightLb {
-                    logging.pendingPlannedWeightLb = snap(cur)
-                }
-                if logging.upcomingEccLb > 0 {
-                    logging.upcomingEccLb = snap(logging.upcomingEccLb)
-                }
-                if logging.upcomingChainsLb > 0 {
-                    logging.upcomingChainsLb = snap(logging.upcomingChainsLb)
-                }
-                mdm.workoutMode = .combined
             }
-        } label: {
-            VStack(spacing: 2) {
-                Image(systemName: "arrow.triangle.merge")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(active ? VoltraColor.bg : (disabled ? VoltraColor.textFaint : VoltraColor.accent))
-                Text("MERGE")
-                    .font(.system(size: 11, weight: .bold))
-                    .kerning(1.0)
-                    .foregroundColor(active ? VoltraColor.bg : (disabled ? VoltraColor.textFaint : VoltraColor.text))
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .background(active ? VoltraColor.accent : VoltraColor.bgElev2)
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(active ? VoltraColor.accent : VoltraColor.border, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .opacity(disabled ? 0.55 : 1.0)
-        }
-        .buttonStyle(.plain)
-        .disabled(disabled)
+        )
     }
 
-    /// b49: Superset tag dot \u2014 a small toggle in the top-right of
-    /// the dual-Voltra panel. When ON, the upcoming chain is marked as
-    /// a superset for post-session display. Locks at set 1 start so
-    /// the user can't change the historical record mid-session.
-    private var supersetTagDot: some View {
-        Button {
-            guard !mdm.supersetTagLocked else { return }
-            mdm.supersetTag.toggle()
-        } label: {
-            HStack(spacing: 5) {
-                Circle()
-                    .fill(mdm.supersetTag ? VoltraColor.accent : VoltraColor.border)
-                    .frame(width: 8, height: 8)
-                Text(mdm.supersetTagLocked ? "SUPERSET" : "SUPERSET TAG")
-                    .font(.system(size: 10, weight: .bold))
-                    .kerning(1.0)
-                    .foregroundColor(mdm.supersetTag ? VoltraColor.accent : VoltraColor.textDim)
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(mdm.supersetTag ? VoltraColor.accent.opacity(0.15) : Color.clear)
-            .overlay(
-                Capsule()
-                    .stroke(mdm.supersetTag ? VoltraColor.accent.opacity(0.5) : VoltraColor.border, lineWidth: 1)
-            )
-            .clipShape(Capsule())
-            .opacity(mdm.supersetTagLocked ? 0.7 : 1.0)
-        }
-        .buttonStyle(.plain)
-        .disabled(mdm.supersetTagLocked)
+    private var mergeDisabled: Bool {
+        mdm.supersetChain.count >= 2
     }
+
+    // V4.2: `mergeButton` and `supersetTagDot` removed \u2014 both are now
+    // rendered by `AssignToVoltraPanel` (the unified pill row + capsule
+    // toggle). The b51 even-snap logic that lived inside `mergeButton`
+    // is preserved verbatim inside `assignmentBinding` above.
 
     /// b49 (was b48 addAnotherSupersetButton): "Add Another Exercise"
     /// CTA. Stamps THIS exercise into the chain and pops back to the

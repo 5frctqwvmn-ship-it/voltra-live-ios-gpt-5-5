@@ -311,3 +311,34 @@ stay on the b57 cluster.
   for asymmetric loading the user must switch to Independent).
 - ❌ The b56 `manualDropSequence` finalize-driven dropset path
   (deprecated; legacy state field retained for future revival).
+
+---
+
+## V4.2 — ASSIGN TO VOLTRA panel (workout-selection screen)
+
+The workout-selection screen ([`ExerciseStartView`](../../VoltraLive/Logging/Views/ExerciseStartView.swift))
+now opens with the V4.2 ASSIGN TO VOLTRA panel whenever both
+Voltras are paired. See atomic doc:
+[`entities/voltra_assignment_panel.md`](entities/voltra_assignment_panel.md)
+and decision [D5](04_DECISIONS_AND_CONSTRAINTS.md#d5-v42-narrow-pass-2026-04-29--assign-to-voltra-panel-as-the-single-visible-assignment-surface).
+
+- Three equal pills: **LEFT / RIGHT / MERGE**, glyph-above-label.
+- Active pill: mint fill, inverted glyph + label.
+- Inactive pill: dark elevated surface, hairline mint outline.
+- Header row: `ASSIGN TO VOLTRA` + optional `#N IN CHAIN` badge
+  + `SUPERSET TAG` capsule toggle.
+- Reskin only — does not modify chain / pairing / Twin Mode
+  state machines.
+
+Visual references:
+[assign-panel-left-active.jpeg](screenshots/assign-panel-left-active.jpeg),
+[assign-panel-right-chain2-superset.jpeg](screenshots/assign-panel-right-chain2-superset.jpeg).
+
+### Out of scope for the V4.2 narrow pass
+
+- Live superset top strip on the live-capture screen
+  ([reference only](screenshots/superset-top-strip-reference.jpeg)).
+- Full superset setup flow.
+- Dropset Q4 (DROP-armed weight-button override).
+- Force-curve sine restoration / weight overlap / rest-timer
+  first-engage — all deferred.
